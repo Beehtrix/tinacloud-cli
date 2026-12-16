@@ -133,8 +133,7 @@ If you set `INSTALL_PATH` or `MAN_PATH`, remove `$INSTALL_PATH/tinacloud` and
 
 ### Clear cached tokens
 
-Before uninstalling, sign out to revoke your refresh token and clear cached
-tokens:
+Before uninstalling, sign out to end your session and clear cached tokens:
 
 ```sh
 tinacloud auth logout

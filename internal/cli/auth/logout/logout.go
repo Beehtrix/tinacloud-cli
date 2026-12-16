@@ -3,7 +3,6 @@ package logout
 import (
 	"errors"
 	"fmt"
-	"os"
 
 	"tina.io/tinacloud-cli/internal/auth"
 	"tina.io/tinacloud-cli/internal/command"
@@ -21,20 +20,39 @@ func Command(cfg config.Config) *command.Command {
 }
 
 func runLogout(cfg config.Config) error {
-	// Best-effort upstream revocation: a failure should never block logout.
-	tokens, err := auth.PeekTokens()
-	if err == nil {
-		if err := auth.RevokeToken(cfg, tokens.RefreshToken); err != nil {
-			fmt.Fprintf(os.Stderr, "failed to revoke token: %v\n", err)
-		}
-	} else if !errors.Is(err, auth.ErrUnauthenticated) {
-		fmt.Fprintf(os.Stderr, "failed to read token cache: %v\n", err)
-	}
+	// A failure to end the session must never block clearing the saved sign-in.
+	sessionErr := endSession(cfg)
 
 	if err := auth.ClearTokens(); err != nil {
-		return fmt.Errorf("failed to clear auth tokens: %w", err)
+		return errors.Join(fmt.Errorf("failed to clear auth tokens: %w", err), sessionErr)
+	}
+
+	if sessionErr != nil {
+		return fmt.Errorf("signed out on this device, but could not end your TinaCloud session: %w", sessionErr)
 	}
 
 	fmt.Println("✅️ Successfully signed out of your TinaCloud account")
 	return nil
+}
+
+func endSession(cfg config.Config) error {
+	tokens, err := auth.PeekTokens()
+	if errors.Is(err, auth.ErrUnauthenticated) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+
+	claims, err := auth.DecodeAccessToken(tokens.AccessToken)
+	if err != nil {
+		return err
+	}
+
+	// Sign-ins saved by older versions have no session to end.
+	if claims.SessionID == "" {
+		return nil
+	}
+
+	return auth.RevokeSession(cfg, claims.SessionID)
 }

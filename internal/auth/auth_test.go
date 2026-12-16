@@ -71,7 +71,7 @@ func TestDecodeAccessToken(t *testing.T) {
 // so it round-trips under whatever json tag the struct carries — it can't
 // catch a tag drift away from what the identity service emits (#3677).
 func TestDecodeAccessToken_WireClaimName(t *testing.T) {
-	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"external_id": "user-abc"})
+	tok := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{"external_id": "user-abc", "sid": "session_1"})
 	token, err := tok.SignedString([]byte("test-secret"))
 	if err != nil {
 		t.Fatalf("mint: %v", err)
@@ -82,5 +82,8 @@ func TestDecodeAccessToken_WireClaimName(t *testing.T) {
 	}
 	if got.TinaCloudUserID != "user-abc" {
 		t.Errorf("TinaCloudUserID = %q, want %q", got.TinaCloudUserID, "user-abc")
+	}
+	if got.SessionID != "session_1" {
+		t.Errorf("SessionID = %q, want %q", got.SessionID, "session_1")
 	}
 }

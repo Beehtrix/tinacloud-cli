@@ -191,26 +191,26 @@ func TestTokensFromCache(t *testing.T) {
 	})
 }
 
-func TestRevokeToken(t *testing.T) {
-	t.Run("posts refresh token to revoke endpoint", func(t *testing.T) {
-		var gotPath, gotToken string
+func TestRevokeSession(t *testing.T) {
+	t.Run("posts session ID to revoke endpoint", func(t *testing.T) {
+		var gotPath, gotSessionID string
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			gotPath = r.URL.Path
-			gotToken = r.PostFormValue("token")
+			gotSessionID = r.PostFormValue("session_id")
 			w.WriteHeader(http.StatusOK)
 		}))
 		defer server.Close()
 
 		cfg := config.Config{TinaCloud: config.TinaCloudConfig{IdentityEndpoint: server.URL}}
 
-		if err := RevokeToken(cfg, "refresh-1"); err != nil {
-			t.Fatalf("RevokeToken() = %v, want nil error", err)
+		if err := RevokeSession(cfg, "session_1"); err != nil {
+			t.Fatalf("RevokeSession() = %v, want nil error", err)
 		}
 		if gotPath != "/oauth/revoke" {
 			t.Errorf("request path = %q, want %q", gotPath, "/oauth/revoke")
 		}
-		if gotToken != "refresh-1" {
-			t.Errorf("token form value = %q, want %q", gotToken, "refresh-1")
+		if gotSessionID != "session_1" {
+			t.Errorf("session_id form value = %q, want %q", gotSessionID, "session_1")
 		}
 	})
 
@@ -222,16 +222,16 @@ func TestRevokeToken(t *testing.T) {
 
 		cfg := config.Config{TinaCloud: config.TinaCloudConfig{IdentityEndpoint: server.URL}}
 
-		if err := RevokeToken(cfg, "refresh-1"); err == nil {
-			t.Fatal("RevokeToken() = nil error, want error")
+		if err := RevokeSession(cfg, "session_1"); err == nil {
+			t.Fatal("RevokeSession() = nil error, want error")
 		}
 	})
 
 	t.Run("returns error when server unreachable", func(t *testing.T) {
 		cfg := config.Config{TinaCloud: config.TinaCloudConfig{IdentityEndpoint: "http://127.0.0.1:1"}}
 
-		if err := RevokeToken(cfg, "refresh-1"); err == nil {
-			t.Fatal("RevokeToken() = nil error, want error")
+		if err := RevokeSession(cfg, "session_1"); err == nil {
+			t.Fatal("RevokeSession() = nil error, want error")
 		}
 	})
 }

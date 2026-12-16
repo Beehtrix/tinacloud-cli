@@ -103,7 +103,7 @@ func runLogin(cfg config.Config, openURL func(string) error) error {
 
 		resp, err := httpclient.Client.PostForm(fmt.Sprintf("%s/oauth/token", cfg.TinaCloud.IdentityEndpoint), params)
 		if err != nil {
-			return fmt.Errorf("failed to post code to cognito for verification: %w", httpclient.ClassifyHTTPError(err))
+			return fmt.Errorf("failed to post code for verification: %w", httpclient.ClassifyHTTPError(err))
 		}
 		defer resp.Body.Close()
 
