@@ -9,6 +9,7 @@ import (
 
 type DecodedAccessToken struct {
 	TinaCloudUserID string `json:"external_id"`
+	SessionID       string `json:"sid"`
 	jwt.RegisteredClaims
 }
 

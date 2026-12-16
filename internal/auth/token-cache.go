@@ -107,7 +107,7 @@ func TokensFromCache(cfg config.Config) (TokenCache, error) {
 
 		resp, err := httpclient.Client.PostForm(fmt.Sprintf("%s/oauth/token", cfg.TinaCloud.IdentityEndpoint), params)
 		if err != nil {
-			return TokenCache{}, fmt.Errorf("failed to post code to cognito for refresh: %w", httpclient.ClassifyHTTPError(err))
+			return TokenCache{}, fmt.Errorf("failed to post token for refresh: %w", httpclient.ClassifyHTTPError(err))
 		}
 		defer resp.Body.Close()
 
