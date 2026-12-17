@@ -132,7 +132,7 @@ func runCreate(cfg config.Config, openURL func(string) error, allowPrompt bool, 
 			}
 			githosts = append(githosts, githostResp.GitHosts...)
 
-			state := fmt.Sprintf("http: localhost:%d", port)
+			state := callbackState(port)
 			installationURL, err := githubAppInstallationURL(cfg, githubGitHost, state)
 			if err != nil {
 				return createJSONOutput{}, fmt.Errorf("failed to create github installation url: %w", err)
@@ -210,9 +210,17 @@ Attempting to open your default browser. If the browser does not open, open the 
 	}, nil
 }
 
+// callbackState is the local callback URL passed as the GitHub App install
+// state. It must be a valid URL: the earlier "http: localhost:<port>" form had
+// a space where "//" belongs.
+func callbackState(port int) string {
+	return fmt.Sprintf("http://localhost:%d", port)
+}
+
 func githubAppInstallationURL(cfg config.Config, githost domain.GitHost, state string) (string, error) {
+	escaped := url.QueryEscape(state)
 	if githost.Server != "" && githost.GitHubAppName != "" {
-		return fmt.Sprintf("https://%s/github-apps/%s/installations/new?state=%s", githost.Server, githost.GitHubAppName, state), nil
+		return fmt.Sprintf("https://%s/github-apps/%s/installations/new?state=%s", githost.Server, githost.GitHubAppName, escaped), nil
 	}
 
 	githubApp, err := requests.GetTinaCloudGitHubApp(cfg.TinaCloud.IdentityEndpoint)
@@ -220,5 +228,5 @@ func githubAppInstallationURL(cfg config.Config, githost domain.GitHost, state s
 		return "", fmt.Errorf("failed to retrieve tinacloud github app name: %w", err)
 	}
 
-	return fmt.Sprintf("https://%s/apps/%s/installations/new?state=%s", githost.Server, githubApp.Name, state), nil
+	return fmt.Sprintf("https://%s/apps/%s/installations/new?state=%s", githost.Server, githubApp.Name, escaped), nil
 }
